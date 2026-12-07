@@ -341,15 +341,8 @@
     <header class="pagehead lg">
       <div class="eyebrow">赫眉 HYMN · 管理</div>
       <h2>操作记录</h2>
-      <p>谁、什么时候、在哪台设备上做了什么。只记文件名和数量，不存表格内容。只增不减，任何人都删不掉、改不了。</p>
     </header>
-    <div id="lgkey" class="lgkey" hidden>
-      <div class="note">输入查看密钥后才能看记录（只在这台电脑记住）。</div>
-      <input id="lgk" type="password" placeholder="查看密钥" autocomplete="current-password">
-      <div class="e" id="lge"></div>
-      <button class="btn btn-primary" id="lgkb" style="width:100%">进入</button>
-    </div>
-    <div id="lgmain" hidden>
+    <div id="lgmain">
       <div class="lgbar">
         <div class="xs" id="lgAct"><button type="button"><span>全部类型</span></button><ul></ul></div>
         <input id="lgq" placeholder="搜文件名、设备码、设备、IP">
@@ -1098,7 +1091,7 @@ idb('readonly',st=>st.get('upload')).then(u=>{
 (function(){
   const ACT={open:'打开页面',click:'点击按钮',file:'选择文件',drop:'拖入文件',process:'开始处理',done:'生成完成',fail:'处理失败',dl:'下载单店表',dlzip:'下载全部ZIP',save:'保存结果',dir:'更改保存位置',hdr:'改有效期',clear:'清空',error:'页面出错',leave:'离开页面'};
   const WARN=new Set(['fail','error','clear']);
-  let key=LS.get('stk.logkey')||'', rows=[], min=0, sid='', act='', sortK='id', sortD=-1;
+  let rows=[], min=0, sid='', act='', sortK='id', sortD=-1;
   const p2=n=>String(n).padStart(2,'0');
   const tm=t=>{const d=new Date(t);return d.getFullYear()+'/'+(d.getMonth()+1)+'/'+d.getDate()+' '+p2(d.getHours())+':'+p2(d.getMinutes())+':'+p2(d.getSeconds())};
 
@@ -1122,17 +1115,14 @@ idb('readonly',st=>st.get('upload')).then(u=>{
   xl.onclick=e=>{const li=e.target.closest('li'); if(!li) return; act=li.dataset.v; xb.firstChild.textContent=li.textContent; xs.classList.remove('open'); load(true);};
   document.addEventListener('click',()=>xs.classList.remove('open'));
 
-  function gate(ok,msg){ $('#lgkey').hidden=ok; $('#lgmain').hidden=!ok; $('#lge').textContent=msg||''; }
-  function enter(){ if(key) load(true); else gate(false); }
+  function enter(){ load(true); }
   async function load(reset){
     if(reset){rows=[];min=0}
     let r,d;
     try{
-      r=await fetch(STK_API+'/api/list?act='+encodeURIComponent(act)+'&q='+encodeURIComponent($('#lgq').value.trim())+(sid?'&sid='+encodeURIComponent(sid):'')+(min?'&before='+min:''),{headers:{'X-Key':key}});
-      if(r.status===401){ LS.set('stk.logkey',null); key=''; gate(false,'密钥不对'); return; }
+      r=await fetch(STK_API+'/api/list?act='+encodeURIComponent(act)+'&q='+encodeURIComponent($('#lgq').value.trim())+(sid?'&sid='+encodeURIComponent(sid):'')+(min?'&before='+min:''),{});
       d=await r.json();
-    }catch(e){ gate(true); $('#lgtb').innerHTML='<div class="lgempty">连不上记录服务器，稍后再试</div>'; return; }
-    gate(true);
+    }catch(e){ $('#lgtb').innerHTML='<div class="lgempty">连不上记录服务器，稍后再试</div>'; return; }
     rows=rows.concat(d.rows); if(d.rows.length) min=d.rows[d.rows.length-1].id;
     $('#lgmore').hidden=d.rows.length<300;
     $('#lgclr').hidden=!sid;
@@ -1153,8 +1143,6 @@ idb('readonly',st=>st.get('upload')).then(u=>{
   $('#lgclr').onclick=()=>{ sid=''; load(true); };
   $('#lgmore').onclick=()=>load(false);
   let qt; $('#lgq').oninput=()=>{ clearTimeout(qt); qt=setTimeout(()=>load(true),400); };
-  $('#lgkb').onclick=()=>{ const k=$('#lgk').value.trim(); if(!k) return; key=k; LS.set('stk.logkey',k); load(true); };
-  $('#lgk').onkeydown=e=>{ if(e.key==='Enter') $('#lgkb').click(); };
 })();
 </script>
 </body>
