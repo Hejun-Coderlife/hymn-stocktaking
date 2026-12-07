@@ -207,6 +207,43 @@
     .main{margin-left:0}
     .content{padding:24px 18px 60px}
   }
+
+  /* 侧栏：当前页高亮，另一项淡 */
+  .nav a{cursor:pointer}
+  .nav a:not(.on){font-weight:400;color:var(--t2)}
+  .nav a:not(.on)::before{display:none}
+  .nav a:not(.on):hover{background:var(--paper)}
+  /* 操作记录页（照 card.hemei.asia「管理 → 操作记录」的版式） */
+  #logview{display:none}
+  body.v-log #logview{display:block}
+  body.v-log header.pagehead:not(.lg),body.v-log .grid{display:none}
+  .lgbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+  .lgbar input{height:40px;width:300px;border:1px solid var(--line-2);border-radius:0;background:#fff;padding:0 14px;outline:0}
+  .lgbar input:focus{border-color:var(--ink)}
+  .lginfo{font-size:12.5px;color:var(--t3)}
+  .xs{position:relative}
+  .xs>button{height:40px;min-width:170px;border:1px solid var(--line-2);background:#fff;padding:0 14px;display:flex;align-items:center;justify-content:space-between;gap:14px;cursor:pointer}
+  .xs>button::after{content:'';width:6px;height:6px;border-right:1.2px solid var(--t2);border-bottom:1.2px solid var(--t2);transform:rotate(45deg) translateY(-2px)}
+  .xs>button:hover{border-color:var(--ink)}
+  .xs ul{display:none;position:absolute;left:0;top:41px;z-index:30;min-width:100%;max-height:340px;overflow:auto;background:#fff;border:1px solid var(--ink);list-style:none}
+  .xs.open ul{display:block}
+  .xs li{padding:9px 14px;cursor:pointer;white-space:nowrap;font-size:13px}
+  .xs li:hover,.xs li.on{background:var(--paper)}
+  .lgwrap{overflow:auto;max-height:calc(100vh - 330px);min-height:200px}
+  .lgtb{width:100%;border-collapse:collapse;font-size:13px}
+  .lgtb th{position:sticky;top:0;z-index:2;background:#F3F1EC;font-weight:600;text-align:left;padding:13px 18px;white-space:nowrap;cursor:pointer;user-select:none;color:var(--t2)}
+  .lgtb td{padding:14px 18px;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.65}
+  .lgtb td.t{white-space:nowrap;font-family:var(--num);font-size:14px}
+  .lgtb td.a{white-space:nowrap}
+  .lgtb td.d{color:var(--t3);font-size:12.5px;white-space:nowrap}
+  .lgtag{display:inline-block;padding:2px 10px;background:var(--paper);font-size:12.5px}
+  .lgtag.warn{color:var(--pink-deep);background:#FBF1F2}
+  .lgtb a.sid{color:var(--t3);cursor:pointer;border-bottom:1px dotted var(--t3);font-size:12px}
+  .lgempty{padding:60px 0;text-align:center;color:var(--t3)}
+  .lgkey{max-width:360px;padding:40px 0}
+  .lgkey input{width:100%;height:42px;border:1px solid var(--line-2);padding:0 14px;margin:14px 0 10px;outline:0}
+  .lgkey input:focus{border-color:var(--ink)}
+  .lgkey .e{color:var(--pink-deep);font-size:12.5px;min-height:20px;margin-bottom:6px}
 </style>
 </head>
 <body>
@@ -214,7 +251,9 @@
   <div class="logo"><div class="lk"><div class="mark" id="topbrand"></div><div class="st"><span>盘</span><span>点</span><span>表</span><span>生</span><span>成</span></div></div></div>
   <nav class="nav">
     <div class="grp">盘点</div>
-    <a><svg viewBox="0 0 22 22"><rect x="4.5" y="2.5" width="13" height="17"/><path d="M8 7.5h6M8 11h6M8 14.5h3.5"/></svg>生成盘点表</a>
+    <a id="nvMain" class="on"><svg viewBox="0 0 22 22"><rect x="4.5" y="2.5" width="13" height="17"/><path d="M8 7.5h6M8 11h6M8 14.5h3.5"/></svg>生成盘点表</a>
+    <div class="grp">管理</div>
+    <a id="nvLog"><svg viewBox="0 0 22 22"><rect x="4.5" y="2.5" width="13" height="17"/><path d="M8 7.5h6M8 11h6M8 14.5h3.5"/></svg>操作记录</a>
   </nav>
   <div class="sidedata" id="sidedata">还没选表格</div>
 </aside>
@@ -298,10 +337,63 @@
       </div>
     </div>
   </div>
+  <section id="logview">
+    <header class="pagehead lg">
+      <div class="eyebrow">赫眉 HYMN · 管理</div>
+      <h2>操作记录</h2>
+      <p>谁、什么时候、在哪台设备上做了什么。只记文件名和数量，不存表格内容。只增不减，任何人都删不掉、改不了。</p>
+    </header>
+    <div id="lgkey" class="lgkey" hidden>
+      <div class="note">输入查看密钥后才能看记录（只在这台电脑记住）。</div>
+      <input id="lgk" type="password" placeholder="查看密钥" autocomplete="current-password">
+      <div class="e" id="lge"></div>
+      <button class="btn btn-primary" id="lgkb" style="width:100%">进入</button>
+    </div>
+    <div id="lgmain" hidden>
+      <div class="lgbar">
+        <div class="xs" id="lgAct"><button type="button"><span>全部类型</span></button><ul></ul></div>
+        <input id="lgq" placeholder="搜文件名、设备码、设备、IP">
+        <button class="btn btn-ghost" id="lgclr" hidden>取消「只看这次打开」</button>
+        <span class="lginfo" id="lginfo"></span>
+      </div>
+      <div class="lgwrap"><div id="lgtb"></div></div>
+      <div class="row" style="justify-content:center"><button class="btn btn-ghost" id="lgmore" hidden>再加载 300 条</button></div>
+    </div>
+  </section>
 </div></div>
 
 <div class="toast" id="toast"></div>
 
+<script>
+/* 操作记录：每一步发到 stk.hemei.asia（只记文件名、数量、按钮名，不传表格内容），在左侧「操作记录」里查 */
+const STK_API='https://stk.hemei.asia';
+const STK_ON=/\.github\.io$/.test(location.hostname);
+const STK_SID=Math.random().toString(36).slice(2,12)+Date.now().toString(36).slice(-4);
+let STK_DID; try{ STK_DID=localStorage.getItem('stk.did'); if(!STK_DID){ STK_DID=Math.random().toString(36).slice(2,10)+Date.now().toString(36); localStorage.setItem('stk.did',STK_DID); } }catch(e){ STK_DID='nols'+Math.random().toString(36).slice(2,6); }
+let STK_Q=[], STK_T=0;
+function stkLog(act,info){ if(!STK_ON) return; STK_Q.push({t:Date.now(),a:act,i:info==null?null:String(info).slice(0,400)}); if(STK_Q.length>300) STK_Q.shift(); clearTimeout(STK_T); STK_T=setTimeout(stkFlush,1200); }
+function stkFlush(){
+  if(!STK_Q.length) return; const ev=STK_Q.splice(0,40);
+  try{ fetch(STK_API+'/api/e',{method:'POST',keepalive:true,headers:{'Content-Type':'text/plain'},body:JSON.stringify({d:STK_DID,s:STK_SID,ev})})
+    .then(r=>{ if(!r.ok) throw 0; }).catch(()=>{ STK_Q.unshift(...ev); });   // 没发出去的留着下次一起发
+  }catch(e){ STK_Q.unshift(...ev); }
+  if(STK_Q.length) STK_T=setTimeout(stkFlush,300);
+}
+const stkKB=n=>n>=1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB';
+const stkT0=Date.now();
+stkLog('open','打开页面 · 屏幕 '+screen.width+'×'+screen.height+(location.hash?' · '+location.hash:''));
+window.addEventListener('error',e=>stkLog('error','页面出错：'+(e.message||'')+' '+(e.filename||'').split('/').pop()+':'+(e.lineno||'')));
+window.addEventListener('unhandledrejection',e=>stkLog('error','页面出错：'+((e.reason&&e.reason.message)||e.reason)));
+window.addEventListener('pagehide',()=>{ stkLog('leave','离开页面 · 停留 '+Math.round((Date.now()-stkT0)/1000)+' 秒'); clearTimeout(STK_T); stkFlush(); });
+// 所有点击：按钮、链接、店铺标签、预览页、上传框
+document.addEventListener('click',e=>{
+  const el=e.target.closest&&e.target.closest('button,a,.tab,.drop,.sheet,.zlabel,.clr,.dl-item');
+  if(!el||el.closest('#logview')) return;
+  const txt=(el.getAttribute('title')||el.getAttribute('aria-label')||el.textContent||el.id||'').replace(/\s+/g,' ').trim().slice(0,40);
+  const kind=el.classList.contains('tab')?'店铺标签':el.classList.contains('drop')?'上传框':el.classList.contains('sheet')?'预览页':'按钮';
+  stkLog('click','点了'+kind+'「'+txt+'」');
+},true);
+</script>
 <script>
 const COLS = [
   {name:"商品编号", w:18, cls:"ta-l"},
@@ -328,10 +420,10 @@ const drop=$('#drop'),fileInput=$('#file'),go=$('#go'),err=$('#err');
 drop.onclick=()=>fileInput.click();
 ['dragover','dragenter'].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.add('over')}));
 ['dragleave','drop'].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.remove('over')}));
-drop.addEventListener('drop',ev=>{if(ev.dataTransfer.files.length)setFile(ev.dataTransfer.files[0])});
-fileInput.onchange=()=>{if(fileInput.files.length)setFile(fileInput.files[0])};
+drop.addEventListener('drop',ev=>{if(ev.dataTransfer.files.length){const f=ev.dataTransfer.files[0]; stkLog('drop','拖入文件：'+f.name+' · '+stkKB(f.size)+' · 文件修改时间 '+new Date(f.lastModified).toLocaleString('zh-CN')); setFile(f)}});
+fileInput.onchange=()=>{if(fileInput.files.length){const f=fileInput.files[0]; stkLog('file','选择文件：'+f.name+' · '+stkKB(f.size)+' · 文件修改时间 '+new Date(f.lastModified).toLocaleString('zh-CN')); setFile(f)}};
 
-function setFile(f,restoring){chosen=f; if(!restoring){ LS.set('stk.done',null); LS.set('stk.page',null); if(window.previewForgetPage) previewForgetPage(); saveUpload(f); }go.disabled=false;err.style.display='none';
+function setFile(f,restoring){chosen=f; if(restoring) stkLog('file','刷新后自动恢复上次的文件：'+f.name+' · '+stkKB(f.size)); if(!restoring){ LS.set('stk.done',null); LS.set('stk.page',null); if(window.previewForgetPage) previewForgetPage(); saveUpload(f); }go.disabled=false;err.style.display='none';
   $('#filetag').innerHTML='<span class="file-tag"><span class="dot"></span>'+esc(f.name)+'</span><a class="clr" id="clr">清空</a>'; drop.classList.add('has'); $('#sidedata').innerHTML='当前表格<br><b>'+esc(f.name)+'</b>';}
 
 // ───────────────────────────────────────────────────────────────────
@@ -750,11 +842,12 @@ async function processExcelFile(file, headerRight){
   return { files, previews, header_date: tomorrow };
 }
 
-async function runProcess(){
+async function runProcess(auto){
   if(!chosen){ err.textContent='请先选择表格文件'; err.style.display='block'; return; }
   go.disabled=true; const old=go.innerHTML; go.innerHTML='<span class="spin"></span>处理中…'; err.style.display='none';
   try{
     const headerRight = ($('#hdr').value||'').trim() || DEFAULT_HEADER_RIGHT;
+    stkLog('process',(auto===true?'刷新后自动重新处理：':'开始处理：')+chosen.name+' · 右上角有效期「'+headerRight+'」');
     const res = await processExcelFile(chosen, headerRight);
     FILES = res.files;
     const total = res.previews.reduce((s,p)=>s+p.count, 0);
@@ -768,10 +861,11 @@ async function runProcess(){
       previews: res.previews,
     };
     render(); LS.set('stk.done','1');
-  }catch(e){ err.textContent='处理失败：'+(e&&e.message||e); err.style.display='block'; }
+    stkLog('done','生成完成：'+chosen.name+' → '+data.warehouse_count+' 家店 · '+data.total_rows+' 行 · '+$('#st-pages').textContent+' 页 · 拆分日期 '+data.header_date+'；'+data.previews.map(p=>p.warehouse+' '+p.count+' 行').join('、'));
+  }catch(e){ err.textContent='处理失败：'+(e&&e.message||e); err.style.display='block'; stkLog('fail','处理失败：'+chosen.name+' · '+(e&&e.message||e)); }
   finally{ go.disabled=false; go.innerHTML=old; }
 }
-go.onclick=runProcess;
+go.onclick=()=>runProcess();
 
 function render(){
   $('#empty').style.display='none';
@@ -844,7 +938,7 @@ const dirLabel=h=>!h?'<i>还没选，第一次下载时选（默认打开桌面�
 function showDir(){ $('#dirName').innerHTML=dirLabel(saveDir); }
 async function pickDir(){
   try{ const h=await window.showDirectoryPicker({id:'stk-save', mode:'readwrite', startIn: saveDir||'desktop'});
-    saveDir=h; try{ await idb('readwrite',st=>st.put(h,'dir')); }catch(e){} showDir(); return h;
+    saveDir=h; stkLog('dir','更改保存位置：「'+h.name+'」'); try{ await idb('readwrite',st=>st.put(h,'dir')); }catch(e){} showDir(); return h;
   }catch(e){ return null; }   // 点了取消
 }
 // 下载前（还在点击手势里）确认文件夹可写：没选过就弹框选，选过的要权限就请求
@@ -865,13 +959,13 @@ async function saveBlob(blob, name, dir){
   if(!blob){ err.textContent='文件尚未生成，请重新处理'; err.style.display='block'; return; }
   if(dir){ try{ const n=await uniqueName(dir,name); const fh=await dir.getFileHandle(n,{create:true});
       const w=await fh.createWritable(); await w.write(blob); await w.close();
-      showToast(n,'已保存','保存到：<b>'+dirLabel(dir)+'</b>'); return; }catch(e){ /* 写不了就退回普通下载 */ } }
+      stkLog('save','已保存到文件夹「'+dir.name+'」：'+n); showToast(n,'已保存','保存到：<b>'+dirLabel(dir)+'</b>'); return; }catch(e){ stkLog('save','写入文件夹「'+(dir&&dir.name)+'」失败，改走浏览器下载：'+(e&&e.message||e)); } }
   const url=URL.createObjectURL(blob);
   const a=document.createElement('a'); a.href=url; a.download=name||''; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(()=>URL.revokeObjectURL(url), 4000);
-  showToast(name,'已开始下载','保存位置：浏览器的「下载」文件夹');
+  stkLog('save','已交给浏览器下载（保存在浏览器的「下载」文件夹）：'+name); showToast(name,'已开始下载','保存位置：浏览器的「下载」文件夹');
 }
-async function downloadBlob(blob, name){ saveBlob(blob, name, await readyDir()); }
+async function downloadBlob(blob, name){ stkLog('dl','下载单店表：'+name+(blob?' · '+stkKB(blob.size):'')); saveBlob(blob, name, await readyDir()); }
 function showToast(name,title,where){
   const t=$('#toast');
   t.innerHTML='<div class="tt"><span class="ck">✓</span>'+title+'</div>'
@@ -889,11 +983,13 @@ $('#dlzip').onclick=async ()=>{
   const zip=new JSZip();
   FILES.forEach((blob,name)=> zip.file(name, blob));
   const content=await zip.generateAsync({type:'blob'});
+  stkLog('dlzip','下载全部（ZIP）：'+data.zip_name+' · '+FILES.size+' 个表 · '+stkKB(content.size)+'；'+[...FILES.keys()].join('、'));
   saveBlob(content, data.zip_name, dir);
 };
 // 清空：文件名后面的小字链接（2026-11-17 用户：「重新选择」按钮不要，改成清空上传的表格）
 $('#filetag').addEventListener('click',e=>{ if(e.target.id!=='clr') return; e.preventDefault(); e.stopPropagation(); clearAll(); });
 function clearAll(){
+  stkLog('clear','清空已上传的表格'+(chosen?'：'+chosen.name:''));
   LS.set('stk.done',null); LS.set('stk.tab',null); LS.set('stk.page',null); idb('readwrite',st=>st.delete('upload')).catch(()=>{});
   data=null; chosen=null; FILES=new Map(); fileInput.value=''; $('#filetag').innerHTML=''; drop.classList.remove('has'); $('#sidedata').textContent='还没选表格';
   go.disabled=true; $('#rbody').style.display='none'; $('#lctrl').style.display='none'; $('#empty').style.display='flex'; err.style.display='none';
@@ -994,8 +1090,72 @@ idb('readonly',st=>st.get('upload')).then(u=>{
   if(!u||!u.blob||chosen) return;
   const f=new File([u.blob],u.name,{type:u.type||'',lastModified:u.lastModified||Date.now()});
   setFile(f,true);
-  if(LS.get('stk.done')) runProcess();
+  if(LS.get('stk.done')) runProcess(true);
 }).catch(()=>{});
+</script>
+<script>
+/* ---------- 操作记录页 ---------- */
+(function(){
+  const ACT={open:'打开页面',click:'点击按钮',file:'选择文件',drop:'拖入文件',process:'开始处理',done:'生成完成',fail:'处理失败',dl:'下载单店表',dlzip:'下载全部ZIP',save:'保存结果',dir:'更改保存位置',hdr:'改有效期',clear:'清空',error:'页面出错',leave:'离开页面'};
+  const WARN=new Set(['fail','error','clear']);
+  let key=LS.get('stk.logkey')||'', rows=[], min=0, sid='', act='', sortK='id', sortD=-1;
+  const p2=n=>String(n).padStart(2,'0');
+  const tm=t=>{const d=new Date(t);return d.getFullYear()+'/'+(d.getMonth()+1)+'/'+d.getDate()+' '+p2(d.getHours())+':'+p2(d.getMinutes())+':'+p2(d.getSeconds())};
+
+  // 有效期输入框改动也记一笔
+  $('#hdr').addEventListener('change',e=>stkLog('hdr','右上角有效期改为「'+e.target.value.trim()+'」'));
+
+  // 侧栏切换
+  function show(v){
+    document.body.classList.toggle('v-log',v==='log');
+    $('#nvLog').classList.toggle('on',v==='log'); $('#nvMain').classList.toggle('on',v!=='log');
+    history.replaceState(null,'',v==='log'?'#view=log':location.pathname+location.search);
+    if(v==='log') enter();
+  }
+  $('#nvMain').onclick=()=>show('main'); $('#nvLog').onclick=()=>show('log');
+  if(/view=log/.test(location.hash)) show('log');
+
+  // 类型下拉（自己画）
+  const xs=$('#lgAct'), xl=xs.querySelector('ul'), xb=xs.querySelector('button');
+  xl.innerHTML='<li data-v="">全部类型</li>'+Object.entries(ACT).map(([k,v])=>'<li data-v="'+k+'">'+v+'</li>').join('');
+  xb.onclick=e=>{e.stopPropagation(); xs.classList.toggle('open'); [...xl.children].forEach(li=>li.classList.toggle('on',li.dataset.v===act));};
+  xl.onclick=e=>{const li=e.target.closest('li'); if(!li) return; act=li.dataset.v; xb.firstChild.textContent=li.textContent; xs.classList.remove('open'); load(true);};
+  document.addEventListener('click',()=>xs.classList.remove('open'));
+
+  function gate(ok,msg){ $('#lgkey').hidden=ok; $('#lgmain').hidden=!ok; $('#lge').textContent=msg||''; }
+  function enter(){ if(key) load(true); else gate(false); }
+  async function load(reset){
+    if(reset){rows=[];min=0}
+    let r,d;
+    try{
+      r=await fetch(STK_API+'/api/list?act='+encodeURIComponent(act)+'&q='+encodeURIComponent($('#lgq').value.trim())+(sid?'&sid='+encodeURIComponent(sid):'')+(min?'&before='+min:''),{headers:{'X-Key':key}});
+      if(r.status===401){ LS.set('stk.logkey',null); key=''; gate(false,'密钥不对'); return; }
+      d=await r.json();
+    }catch(e){ gate(true); $('#lgtb').innerHTML='<div class="lgempty">连不上记录服务器，稍后再试</div>'; return; }
+    gate(true);
+    rows=rows.concat(d.rows); if(d.rows.length) min=d.rows[d.rows.length-1].id;
+    $('#lgmore').hidden=d.rows.length<300;
+    $('#lgclr').hidden=!sid;
+    $('#lginfo').textContent='一共 '+d.total+' 条记录，这里显示 '+rows.length+' 条'+(sid?'（只看这一次打开页面）':'');
+    draw();
+  }
+  function draw(){
+    const L=rows.slice().sort((a,b)=>{const x=a[sortK]==null?'':a[sortK],y=b[sortK]==null?'':b[sortK];return (x>y?1:x<y?-1:0)*sortD});
+    const H=[['id','时间'],['did','设备码'],['act','做了什么'],['info','详情'],['dev','设备 · IP']];
+    $('#lgtb').innerHTML=!L.length?'<div class="lgempty">没有记录</div>':
+      '<table class="lgtb"><thead><tr>'+H.map(h=>'<th data-k="'+h[0]+'">'+h[1]+(sortK===h[0]?(sortD>0?' ↑':' ↓'):'')+'</th>').join('')+'</tr></thead><tbody>'+
+      L.map(x=>'<tr><td class="t">'+tm(x.at)+'</td><td class="d">'+esc((x.did||'').slice(0,6))+(x.sid?'<br><a class="sid" data-s="'+esc(x.sid)+'">看这次打开的全部</a>':'')+'</td><td class="a"><span class="lgtag '+(WARN.has(x.act)?'warn':'')+'">'+esc(ACT[x.act]||x.act)+'</span></td><td>'+esc(x.info||'')+'</td><td class="d">'+esc(x.dev||'')+'<br>'+esc(x.ip||'')+'</td></tr>').join('')+'</tbody></table>';
+  }
+  $('#lgtb').onclick=e=>{
+    const th=e.target.closest('th'); if(th){ const k=th.dataset.k; sortD=sortK===k?-sortD:-1; sortK=k; draw(); return; }
+    const a=e.target.closest('a.sid'); if(a){ sid=a.dataset.s; load(true); }
+  };
+  $('#lgclr').onclick=()=>{ sid=''; load(true); };
+  $('#lgmore').onclick=()=>load(false);
+  let qt; $('#lgq').oninput=()=>{ clearTimeout(qt); qt=setTimeout(()=>load(true),400); };
+  $('#lgkb').onclick=()=>{ const k=$('#lgk').value.trim(); if(!k) return; key=k; LS.set('stk.logkey',k); load(true); };
+  $('#lgk').onkeydown=e=>{ if(e.key==='Enter') $('#lgkb').click(); };
+})();
 </script>
 </body>
 </html>
